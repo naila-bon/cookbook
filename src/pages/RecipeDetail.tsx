@@ -1,0 +1,285 @@
+import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  Box, Heading, HStack, Text,
+  Button, Image, VStack, Stack,
+  Breadcrumb,
+  IconButton,
+  Input
+} from "@chakra-ui/react";
+import {
+  updateIngredient,
+  removeIngredient,
+} from "../lib/db";
+import type { Ingredient, Recipe } from "../types/recipe";
+
+import { recipeRoute } from "@/router";
+import { Link } from "@tanstack/react-router";
+import { FaTrash } from "react-icons/fa";
+
+
+function useDebouncedSave(delay = 400) {
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  return useCallback(
+    (key: string, fn: () => void) => {
+      if (timers.current[key]) clearTimeout(timers.current[key]);
+      timers.current[key] = setTimeout(fn, delay);
+    },
+    [delay]
+  );
+}
+
+type PendingState = Record<number, boolean>;
+
+export const RecipeDetail = () => {
+  const loadedRecipe = recipeRoute.useLoaderData() as Recipe | undefined;
+
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const originalNames = useRef<Record<number, string>>({});
+  const pendingNew = useRef<PendingState>({});
+
+  const debounce = useDebouncedSave();
+
+  useEffect(() => {
+    if (loadedRecipe) {
+      setIngredients(loadedRecipe.ingredients);
+      originalNames.current = Object.fromEntries(
+        loadedRecipe.ingredients.map((ing, i) => [i, ing.name])
+      );
+      pendingNew.current = {};
+    }
+  }, [loadedRecipe?.id]);
+
+  if (!loadedRecipe) {
+    return <div>Recipe not found.</div>;
+  }
+
+  const recipe = loadedRecipe;
+
+  const handleIngredientChange = (
+    index: number,
+    field: "quantity" | "name",
+    value: string
+  ) => {
+    setIngredients(prev =>
+      prev.map((ing, i) =>
+        i === index ? { ...ing, [field]: value } : ing
+      )
+    );
+
+    debounce(`${index}-${field}`, () => {
+      setIngredients(current => {
+        const ingredient = current[index];
+        if (!ingredient) return current;
+
+        if (field === "name" && ingredient.name.trim() === "") {
+          return current; // ne jamais sauvegarder un nom vide
+        }
+
+        updateIngredient(recipe.id, index, {
+          [field]: ingredient[field],
+        });
+
+        // ⚠️ NE PLUS mettre à jour originalNames ici
+
+        return current;
+      });
+    });
+  };
+
+  const handleNameBlur = (index: number) => {
+    setIngredients(prev => {
+      const current = prev[index];
+      if (!current) return prev;
+
+      if (current.name.trim() === "") {
+        // rollback vers le dernier nom connu
+        const original = originalNames.current[index] ?? "";
+        return prev.map((ing, i) =>
+          i === index ? { ...ing, name: original } : ing
+        );
+      }
+
+      // édition terminée avec un nom valide : c'est LE nouveau "original"
+      originalNames.current[index] = current.name;
+      return prev;
+    });
+  };
+
+  const handleRemoveIngredient = (index: number) => {
+    const isPending = pendingNew.current[index];
+
+    setIngredients((prev) => prev.filter((_, i) => i !== index));
+
+    const reindex = (record: Record<number, any>) => {
+      const next: Record<number, any> = {};
+      Object.entries(record).forEach(([key, val]) => {
+        const k = Number(key);
+        if (k < index) next[k] = val;
+        else if (k > index) next[k - 1] = val;
+      });
+      return next;
+    };
+    originalNames.current = reindex(originalNames.current);
+    pendingNew.current = reindex(pendingNew.current);
+
+    if (!isPending) {
+      removeIngredient(recipe.id, index);
+    }
+  };
+
+  const handleAddIngredient = () => {
+    const newIngredient: Ingredient = { name: "", quantity: "" };
+    setIngredients((prev) => {
+      const nextIndex = prev.length;
+      pendingNew.current[nextIndex] = true;
+      return [...prev, newIngredient];
+    });
+  };
+
+  return (
+    <Stack
+      w={{ base: "100%", md: "90%", lg: "80%" }}
+      mx="auto"
+      gap={6}
+      pb={8}
+    >
+      {recipe.coverImageUrl && (
+        <Image
+          src={recipe.coverImageUrl}
+          alt={recipe.title}
+          w="100%"
+          h={{ base: "48", md: "64", lg: "80" }}
+          objectFit="cover"
+          borderRadius="2xl"
+        />
+      )}
+
+      <Stack p={4} gap={5}>
+        <Breadcrumb.Root>
+          <Breadcrumb.List>
+            <Breadcrumb.Item>
+              <Breadcrumb.Link asChild>
+                <Link to="/">Cookbook</Link>
+              </Breadcrumb.Link>
+            </Breadcrumb.Item>
+            <Breadcrumb.Separator />
+            <Breadcrumb.Item>
+              <Breadcrumb.CurrentLink>{recipe.title}</Breadcrumb.CurrentLink>
+            </Breadcrumb.Item>
+          </Breadcrumb.List>
+        </Breadcrumb.Root>
+
+        <Heading size="2xl" color="blue.500">
+          {recipe.title}
+        </Heading>
+
+        <Box bgColor={"blue.500"} w={"full"} h={1} />
+
+        {/* Ingredients */}
+        <Heading size="md">
+          Ingredients
+        </Heading>
+
+        <VStack align="stretch" gap={2} w={"fit-content"}>
+          {ingredients.map((ingredient, index) => (
+            <HStack
+              key={index}
+              align="center"
+              _hover={{
+                "& .delete-button": {
+                  opacity: 1,
+                },
+              }}
+              w="100%"
+            >
+              <Input
+                value={ingredient.quantity ?? ""}
+                placeholder="Qty"
+                onChange={(e) =>
+                  handleIngredientChange(index, "quantity", e.target.value)
+                }
+                w="24"
+                flexShrink={0}
+                variant="flushed"
+                fontWeight="semibold"
+              />
+
+              <Input
+                value={ingredient.name}
+                placeholder="Ingredient"
+                onChange={(e) =>
+                  handleIngredientChange(index, "name", e.target.value)
+                }
+                onBlur={() => handleNameBlur(index)}
+                variant="flushed"
+                minW="64"
+                flex="1"
+              />
+
+              <IconButton
+                className="delete-button"
+                aria-label="Delete ingredient"
+                onClick={() => handleRemoveIngredient(index)}
+                opacity={0}
+                transition="opacity 0.15s"
+                variant="ghost"
+                size="2xs"
+                flexShrink={0}
+                bg="transparent"
+                _hover={{
+                  bg: "transparent",
+                }}
+                css={{
+                  _icon: {
+                    width: "3",
+                    height: "3",
+                    color: "blue.500",
+                  },
+                }}
+              >
+                <FaTrash />
+              </IconButton>
+            </HStack>
+          ))}
+
+          <Button
+            variant="ghost"
+            justifyContent="flex-start"
+            color="blue.500"
+            fontWeight="normal"
+            onClick={handleAddIngredient}
+          >
+            + Add ingredient
+          </Button>
+        </VStack>
+
+        {/* Blocks */}
+        <Stack>
+          {recipe.blocks.map((block, i) => {
+            if (block.type === "text") {
+              return (
+                <Text key={i} whiteSpace="pre-wrap">
+                  {block.value}
+                </Text>
+              );
+            }
+            if (block.type === "image") {
+              return (
+                <Image
+                  key={i}
+                  src={block.url}
+                  borderRadius="md"
+                  maxH="400px"
+                  objectFit="cover"
+                  w="100%"
+                />
+              );
+            }
+            return null;
+          })}
+        </Stack>
+      </Stack>
+    </Stack>
+  );
+};
