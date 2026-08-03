@@ -95,7 +95,7 @@ async function getNextOrder(): Promise<number> {
 async function calculateOrder(
   previous?: number,
   next?: number
-):  Promise<number> {
+): Promise<number> {
 
   if (!previous && next) {
     return next - ORDER_STEP;
@@ -226,4 +226,44 @@ export async function updateBlocksOrder(
 ): Promise<void> {
   const recipe = await getRecipeOrThrow(recipeId);
   await saveRecipe({ ...recipe, blocks });
+}
+
+export async function updateBlock(
+  recipeId: string,
+  blockId: string,
+  patch: Partial<RecipeBlock>
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+  const blocks = recipe.blocks.map((b) =>
+    b.id === blockId ? ({ ...b, ...patch } as RecipeBlock) : b
+  );
+  await saveRecipe({ ...recipe, blocks });
+}
+
+export async function insertBlock(
+  recipeId: string,
+  block: RecipeBlock,
+  index: number
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+  const blocks = [...recipe.blocks];
+  blocks.splice(index, 0, block);
+  await saveRecipe({ ...recipe, blocks });
+}
+
+export async function saveBlocks(
+  recipeId: string,
+  blocks: RecipeBlock[]
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+  await saveRecipe({ ...recipe, blocks });
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }

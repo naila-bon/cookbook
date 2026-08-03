@@ -9,7 +9,8 @@ import {
 import {
   updateIngredient,
   removeIngredient,
-  updateBlocksOrder,
+  saveBlocks,
+  fileToBase64,
 } from "../lib/db";
 import type { Ingredient, Recipe, RecipeBlock } from "../types/recipe";
 
@@ -68,25 +69,16 @@ export const RecipeDetail = () => {
     value: string
   ) => {
     setIngredients(prev =>
-      prev.map((ing, i) =>
-        i === index ? { ...ing, [field]: value } : ing
-      )
+      prev.map((ing, i) => (i === index ? { ...ing, [field]: value } : ing))
     );
 
     debounce(`${index}-${field}`, () => {
       setIngredients(current => {
         const ingredient = current[index];
         if (!ingredient) return current;
+        if (field === "name" && ingredient.name.trim() === "") return current;
 
-        if (field === "name" && ingredient.name.trim() === "") {
-          return current; // ne jamais sauvegarder un nom vide
-        }
-
-        updateIngredient(recipe.id, index, {
-          [field]: ingredient[field],
-        });
-
-
+        updateIngredient(recipe.id, index, { [field]: ingredient[field] });
         return current;
       });
     });
@@ -98,11 +90,8 @@ export const RecipeDetail = () => {
       if (!current) return prev;
 
       if (current.name.trim() === "") {
-        // rollback vers le dernier nom connu
         const original = originalNames.current[index] ?? "";
-        return prev.map((ing, i) =>
-          i === index ? { ...ing, name: original } : ing
-        );
+        return prev.map((ing, i) => (i === index ? { ...ing, name: original } : ing));
       }
 
       originalNames.current[index] = current.name;
@@ -112,7 +101,6 @@ export const RecipeDetail = () => {
 
   const handleRemoveIngredient = (index: number) => {
     const isPending = pendingNew.current[index];
-
     setIngredients((prev) => prev.filter((_, i) => i !== index));
 
     const reindex = (record: Record<number, any>) => {
@@ -127,9 +115,7 @@ export const RecipeDetail = () => {
     originalNames.current = reindex(originalNames.current);
     pendingNew.current = reindex(pendingNew.current);
 
-    if (!isPending) {
-      removeIngredient(recipe.id, index);
-    }
+    if (!isPending) removeIngredient(recipe.id, index);
   };
 
   const handleAddIngredient = () => {
@@ -143,22 +129,97 @@ export const RecipeDetail = () => {
 
   async function handleBlocksDragEnd(event: any) {
     const updated = move(blocks, event);
-
     setBlocks(updated);
 
     try {
-      await updateBlocksOrder(recipe.id, updated);
+      await saveBlocks(recipe.id, updated);
     } catch (err) {
       console.error("Error while saving the order of the blocks", err);
     }
   }
+
+  const handleBlockTextChange = (id: string, value: string) => {
+    setBlocks((prev) => {
+      const next = prev.map((b) =>
+        b.id === id && b.type === "text" ? { ...b, value } : b
+      );
+
+      debounce(`block-${id}`, () => {
+        saveBlocks(recipe.id, next);
+      });
+
+      return next;
+    });
+  };
+
+  const handleDeleteBlock = (blockId: string) => {
+    setBlocks((prev) => {
+      const next = prev.filter((b) => b.id !== blockId);
+      saveBlocks(recipe.id, next);
+      return next;
+    });
+  };
+
+  const handleInsertText = (position: "above" | "below", index: number) => {
+    const newBlock: RecipeBlock = {
+      id: crypto.randomUUID(),
+      type: "text",
+      value: "",
+    };
+
+    const insertIndex = position === "above" ? index : index + 1;
+
+    setBlocks((prev) => {
+      const next = [...prev];
+      next.splice(insertIndex, 0, newBlock);
+      saveBlocks(recipe.id, next);
+      return next;
+    });
+  };
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingImagePosition = useRef<{ position: "above" | "below"; index: number } | null>(null);
+
+  const handleImageSelected = (position: "above" | "below", index: number) => {
+    pendingImagePosition.current = { position, index };
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+
+    if (!file || !pendingImagePosition.current) return;
+
+    const { position, index } = pendingImagePosition.current;
+    pendingImagePosition.current = null;
+
+    let url: string;
+    try {
+      url = await fileToBase64(file);
+    } catch (err) {
+      console.error("Error reading image file", err);
+      return;
+    }
+
+    const newBlock: RecipeBlock = {
+      id: crypto.randomUUID(),
+      type: "image",
+      url,
+    };
+
+    const insertIndex = position === "above" ? index : index + 1;
+
+    setBlocks((prev) => {
+      const next = [...prev];
+      next.splice(insertIndex, 0, newBlock);
+      saveBlocks(recipe.id, next);
+      return next;
+    });
+  };
+
   return (
-    <Stack
-      w={{ base: "100%", md: "90%", lg: "80%" }}
-      mx="auto"
-      gap={6}
-      pb={8}
-    >
+    <Stack w={{ base: "100%", md: "90%", lg: "80%" }} mx="auto" gap={6} pb={8}>
       {recipe.coverImageUrl && (
         <Image
           src={recipe.coverImageUrl}
@@ -169,6 +230,15 @@ export const RecipeDetail = () => {
           borderRadius="2xl"
         />
       )}
+
+      {/* Input file caché, réutilisé pour tous les blocks image */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+      />
 
       <Stack p={4} gap={5}>
         <Breadcrumb.Root>
@@ -192,28 +262,20 @@ export const RecipeDetail = () => {
         <Box bgColor={"blue.500"} w={"full"} h={1} />
 
         {/* Ingredients */}
-        <Heading size="md">
-          Ingredients
-        </Heading>
+        <Heading size="md">Ingredients</Heading>
 
         <VStack align="stretch" gap={2} w={"fit-content"}>
           {ingredients.map((ingredient, index) => (
             <HStack
               key={index}
               align="center"
-              _hover={{
-                "& .delete-button": {
-                  opacity: 1,
-                },
-              }}
+              _hover={{ "& .delete-button": { opacity: 1 } }}
               w="100%"
             >
               <Input
                 value={ingredient.quantity ?? ""}
                 placeholder="Qty"
-                onChange={(e) =>
-                  handleIngredientChange(index, "quantity", e.target.value)
-                }
+                onChange={(e) => handleIngredientChange(index, "quantity", e.target.value)}
                 w="24"
                 flexShrink={0}
                 variant="flushed"
@@ -223,9 +285,7 @@ export const RecipeDetail = () => {
               <Input
                 value={ingredient.name}
                 placeholder="Ingredient"
-                onChange={(e) =>
-                  handleIngredientChange(index, "name", e.target.value)
-                }
+                onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
                 onBlur={() => handleNameBlur(index)}
                 variant="flushed"
                 minW="64"
@@ -242,16 +302,8 @@ export const RecipeDetail = () => {
                 size="2xs"
                 flexShrink={0}
                 bg="transparent"
-                _hover={{
-                  bg: "transparent",
-                }}
-                css={{
-                  _icon: {
-                    width: "3",
-                    height: "3",
-                    color: "blue.500",
-                  },
-                }}
+                _hover={{ bg: "transparent" }}
+                css={{ _icon: { width: "3", height: "3", color: "blue.500" } }}
               >
                 <FaTrash />
               </IconButton>
@@ -270,15 +322,51 @@ export const RecipeDetail = () => {
         </VStack>
 
         {/* Blocks */}
-        <DragDropProvider
-          onDragEnd={handleBlocksDragEnd}
-        >
+        <DragDropProvider onDragEnd={handleBlocksDragEnd}>
           <Stack gap={3}>
             {blocks.map((block, index) => (
-              <SortableRecipeBlock key={block.id} id={block.id} block={block} index={index} />
+              <SortableRecipeBlock
+                key={block.id}
+                id={block.id}
+                block={block}
+                index={index}
+                onChangeText={handleBlockTextChange}
+                onInsertAbove={(type) =>
+                  type === "text"
+                    ? handleInsertText("above", index)
+                    : handleImageSelected("above", index)
+                }
+                onInsertBelow={(type) =>
+                  type === "text"
+                    ? handleInsertText("below", index)
+                    : handleImageSelected("below", index)
+                }
+                onImageSelected={(position) => handleImageSelected(position, index)}
+                onDelete={() => handleDeleteBlock(block.id)}
+              />
             ))}
           </Stack>
         </DragDropProvider>
+
+        {/* Bouton pour ajouter un premier block / block à la fin */}
+        <HStack>
+          <Button
+            variant="ghost"
+            color="blue.500"
+            fontWeight="normal"
+            onClick={() => handleInsertText("below", blocks.length - 1)}
+          >
+            + Add text block
+          </Button>
+          <Button
+            variant="ghost"
+            color="blue.500"
+            fontWeight="normal"
+            onClick={() => handleImageSelected("below", blocks.length - 1)}
+          >
+            + Add image block
+          </Button>
+        </HStack>
       </Stack>
     </Stack>
   );
