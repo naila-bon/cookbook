@@ -11,12 +11,16 @@ import {
   removeIngredient,
   saveBlocks,
   fileToBase64,
+  updateRecipeTitle,
+  updateRecipeCover,
+  getRecipe,
+  removeRecipeCover
 } from "../lib/db";
 import type { Ingredient, Recipe, RecipeBlock } from "../types/recipe";
 
 import { recipeRoute } from "@/router";
-import { Link } from "@tanstack/react-router";
-import { FaTrash } from "react-icons/fa";
+import { Link, useRouter } from "@tanstack/react-router";
+import { RiAddFill, RiDeleteBin6Line, RiImageAddLine } from "react-icons/ri";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { SortableRecipeBlock } from "@/components/SortableRecipeBlock";
@@ -37,17 +41,22 @@ function useDebouncedSave(delay = 400) {
 type PendingState = Record<number, boolean>;
 
 export const RecipeDetail = () => {
+  const router = useRouter();
   const loadedRecipe = recipeRoute.useLoaderData() as Recipe | undefined;
 
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [blocks, setBlocks] = useState<RecipeBlock[]>([]);
+  const [title, setTitle] = useState("");
   const originalNames = useRef<Record<number, string>>({});
   const pendingNew = useRef<PendingState>({});
 
   const debounce = useDebouncedSave();
+  const originalTitle = useRef("");
 
   useEffect(() => {
     if (loadedRecipe) {
+      setTitle(loadedRecipe.title);
+      originalTitle.current = loadedRecipe.title;
       setIngredients(loadedRecipe.ingredients);
       setBlocks(loadedRecipe.blocks);
       originalNames.current = Object.fromEntries(
@@ -178,6 +187,7 @@ export const RecipeDetail = () => {
   };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pendingImagePosition = useRef<{ position: "above" | "below"; index: number } | null>(null);
 
   const handleImageSelected = (position: "above" | "below", index: number) => {
@@ -218,20 +228,115 @@ export const RecipeDetail = () => {
     });
   };
 
-  return (
-    <Stack w={{ base: "100%", md: "90%", lg: "80%" }} mx="auto" gap={6} pb={8}>
-      {recipe.coverImageUrl && (
-        <Image
-          src={recipe.coverImageUrl}
-          alt={recipe.title}
-          w="100%"
-          h={{ base: "48", md: "64", lg: "80" }}
-          objectFit="cover"
-          borderRadius="2xl"
-        />
-      )}
+  const handleTitleChange = (value: string) => {
+    setTitle(value);
 
-      {/* Input file caché, réutilisé pour tous les blocks image */}
+    debounce("title", () => {
+      if (value.trim() === "") return;
+      originalTitle.current = value;
+      updateRecipeTitle(recipe.id, value);
+    });
+  };
+
+  const handleTitleBlur = () => {
+    if (title.trim() === "") {
+      setTitle(originalTitle.current);
+    }
+  };
+
+  const handleCoverSelected = () => {
+    coverInputRef.current?.click();
+  };
+
+
+  const handleCoverChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+
+    if (!file) return;
+
+    let url: string;
+
+    try {
+      url = await fileToBase64(file);
+    } catch (err) {
+      console.error("Error reading cover image", err);
+      return;
+    }
+
+    await updateRecipeCover(recipe.id, url);
+    await router.invalidate();
+  };
+
+  const handleRemoveCover = async (
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+
+    await removeRecipeCover(recipe.id);
+    await router.invalidate();
+  };
+  return (
+    <Stack w={"100%"} mx="auto" gap={6} pb={8} >
+      {recipe.coverImageUrl ? (
+        <Box
+          position="relative"
+          cursor="pointer"
+          onClick={handleCoverSelected}
+          _hover={{ "& .remove-cover": { opacity: 0.5 } }}
+
+        >
+          <IconButton
+            className="remove-cover"
+            aria-label="Remove cover"
+            position="absolute"
+            top="4"
+            right="4"
+            transition="opacity 0.15s"
+            size="sm"
+            variant="subtle"
+            opacity={0}
+            css={{ _icon: {color: "muted" } }}
+            onClick={handleRemoveCover}
+          >
+            <RiDeleteBin6Line />
+          </IconButton>
+          <Image
+            src={recipe.coverImageUrl}
+            alt={recipe.title}
+            w="100%"
+            h={{ base: "48", md: "64", lg: "80" }}
+            objectFit="cover"
+            borderRadius="2xl"
+          />
+        </Box>
+      ) : (
+        <Box
+          onClick={handleCoverSelected}
+          w="100%"
+          height="24"
+          bg="subtle"
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
+          fontSize="4xl"
+          _hover={{ "& .add-cover": { opacity: 1 } }}
+        >
+          <IconButton
+            className="add-cover"
+            opacity={0}
+            transition="opacity 0.15s"
+            variant="ghost"
+            size="2xl"
+            bg="transparent"
+            _hover={{ bg: "transparent" }}
+            css={{ _icon: { color: "foreground/20" } }}
+          >
+            <RiImageAddLine />
+          </IconButton>
+        </Box>)}
       <input
         ref={fileInputRef}
         type="file"
@@ -239,134 +344,152 @@ export const RecipeDetail = () => {
         style={{ display: "none" }}
         onChange={handleFileChange}
       />
+      <input
+        ref={coverInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={handleCoverChange}
+      />
+      <Stack w={{ base: "100%", md: "90%", lg: "85%" }} mx="auto" gap={6} px={4}>
 
-      <Stack p={4} gap={5}>
-        <Breadcrumb.Root>
-          <Breadcrumb.List>
-            <Breadcrumb.Item>
-              <Breadcrumb.Link asChild>
-                <Link to="/">Cookbook</Link>
-              </Breadcrumb.Link>
-            </Breadcrumb.Item>
-            <Breadcrumb.Separator />
-            <Breadcrumb.Item>
-              <Breadcrumb.CurrentLink>{recipe.title}</Breadcrumb.CurrentLink>
-            </Breadcrumb.Item>
-          </Breadcrumb.List>
-        </Breadcrumb.Root>
+        <Stack gap={5}>
+          <Breadcrumb.Root  >
+            <Breadcrumb.List>
+              <Breadcrumb.Item>
+                <Breadcrumb.Link asChild>
+                  <Link to="/">Cookbook</Link>
+                </Breadcrumb.Link>
+              </Breadcrumb.Item>
+              <Breadcrumb.Separator />
+              <Breadcrumb.Item>
+                <Breadcrumb.CurrentLink>{recipe.title}</Breadcrumb.CurrentLink>
+              </Breadcrumb.Item>
+            </Breadcrumb.List>
+          </Breadcrumb.Root>
 
-        <Heading size="2xl" color="blue.500">
-          {recipe.title}
-        </Heading>
+          <Input
+            value={title}
+            placeholder="Recipe title"
+            onChange={(e) => handleTitleChange(e.target.value)}
+            onBlur={handleTitleBlur}
+            fontSize="2xl"
+            fontWeight="700"
+            color="accent"
+            bgColor="transparent"
+            _focus={{ outline: "none" }}
+            px={0}
+          />
 
-        <Box bgColor={"blue.500"} w={"full"} h={1} />
+          <Box bgColor={"accent"} w={"full"} h={"1px"} />
 
-        {/* Ingredients */}
-        <Heading size="md">Ingredients</Heading>
+          {/* Ingredients */}
+          <Heading size="md">Ingredients</Heading>
 
-        <VStack align="stretch" gap={2} w={"fit-content"}>
-          {ingredients.map((ingredient, index) => (
-            <HStack
-              key={index}
-              align="center"
-              _hover={{ "& .delete-button": { opacity: 1 } }}
-              w="100%"
-            >
-              <Input
-                value={ingredient.quantity ?? ""}
-                placeholder="Qty"
-                onChange={(e) => handleIngredientChange(index, "quantity", e.target.value)}
-                w="24"
-                flexShrink={0}
-                variant="flushed"
-                fontWeight="semibold"
-              />
-
-              <Input
-                value={ingredient.name}
-                placeholder="Ingredient"
-                onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
-                onBlur={() => handleNameBlur(index)}
-                variant="flushed"
-                minW="64"
-                flex="1"
-              />
-
-              <IconButton
-                className="delete-button"
-                aria-label="Delete ingredient"
-                onClick={() => handleRemoveIngredient(index)}
-                opacity={0}
-                transition="opacity 0.15s"
-                variant="ghost"
-                size="2xs"
-                flexShrink={0}
-                bg="transparent"
-                _hover={{ bg: "transparent" }}
-                css={{ _icon: { width: "3", height: "3", color: "blue.500" } }}
+          <VStack align="stretch" gap={2} w={"fit-content"}>
+            {ingredients.map((ingredient, index) => (
+              <HStack
+                key={index}
+                align="center"
+                _hover={{ "& .delete-button": { opacity: 1 } }}
+                w="100%"
               >
-                <FaTrash />
-              </IconButton>
-            </HStack>
-          ))}
+                <Input
+                  value={ingredient.quantity ?? ""}
+                  placeholder="Qty"
+                  onChange={(e) => handleIngredientChange(index, "quantity", e.target.value)}
+                  w="24"
+                  flexShrink={0}
+                  variant="flushed"
+                  fontWeight="semibold"
+                />
 
-          <Button
-            variant="ghost"
-            justifyContent="flex-start"
-            color="blue.500"
-            fontWeight="normal"
-            onClick={handleAddIngredient}
-          >
-            + Add ingredient
-          </Button>
-        </VStack>
+                <Input
+                  value={ingredient.name}
+                  placeholder="Ingredient"
+                  onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
+                  onBlur={() => handleNameBlur(index)}
+                  variant="flushed"
+                  minW="64"
+                  flex="1"
+                />
 
-        {/* Blocks */}
-        <DragDropProvider onDragEnd={handleBlocksDragEnd}>
-          <Stack gap={3}>
-            {blocks.map((block, index) => (
-              <SortableRecipeBlock
-                key={block.id}
-                id={block.id}
-                block={block}
-                index={index}
-                onChangeText={handleBlockTextChange}
-                onInsertAbove={(type) =>
-                  type === "text"
-                    ? handleInsertText("above", index)
-                    : handleImageSelected("above", index)
-                }
-                onInsertBelow={(type) =>
-                  type === "text"
-                    ? handleInsertText("below", index)
-                    : handleImageSelected("below", index)
-                }
-                onImageSelected={(position) => handleImageSelected(position, index)}
-                onDelete={() => handleDeleteBlock(block.id)}
-              />
+                <IconButton
+                  className="delete-button"
+                  aria-label="Delete ingredient"
+                  onClick={() => handleRemoveIngredient(index)}
+                  opacity={0}
+                  transition="opacity 0.15s"
+                  variant="ghost"
+                  size="2xs"
+                  flexShrink={0}
+                  bg="transparent"
+                  _hover={{ bg: "transparent" }}
+                  css={{ _icon: { width: "3", height: "3", color: "red" } }}
+                >
+                  <RiDeleteBin6Line />
+                </IconButton>
+              </HStack>
             ))}
-          </Stack>
-        </DragDropProvider>
 
-        {/* Bouton pour ajouter un premier block / block à la fin */}
-        <HStack>
-          <Button
-            variant="ghost"
-            color="blue.500"
-            fontWeight="normal"
-            onClick={() => handleInsertText("below", blocks.length - 1)}
-          >
-            + Add text block
-          </Button>
-          <Button
-            variant="ghost"
-            color="blue.500"
-            fontWeight="normal"
-            onClick={() => handleImageSelected("below", blocks.length - 1)}
-          >
-            + Add image block
-          </Button>
-        </HStack>
+            <Button
+              variant="ghost"
+              justifyContent="flex-start"
+              color="accent"
+              fontWeight="normal"
+              onClick={handleAddIngredient}
+            >
+              <RiAddFill /> Add ingredient
+            </Button>
+          </VStack>
+
+          {/* Blocks */}
+          <DragDropProvider onDragEnd={handleBlocksDragEnd}>
+            <Stack gap={3}>
+              {blocks.map((block, index) => (
+                <SortableRecipeBlock
+                  key={block.id}
+                  id={block.id}
+                  block={block}
+                  index={index}
+                  onChangeText={handleBlockTextChange}
+                  onInsertAbove={(type) =>
+                    type === "text"
+                      ? handleInsertText("above", index)
+                      : handleImageSelected("above", index)
+                  }
+                  onInsertBelow={(type) =>
+                    type === "text"
+                      ? handleInsertText("below", index)
+                      : handleImageSelected("below", index)
+                  }
+                  onImageSelected={(position) => handleImageSelected(position, index)}
+                  onDelete={() => handleDeleteBlock(block.id)}
+                />
+              ))}
+            </Stack>
+          </DragDropProvider>
+
+          {/* Bouton pour ajouter un premier block / block à la fin */}
+          <HStack>
+            <Button
+              variant="ghost"
+              color="accent"
+              fontWeight="normal"
+              onClick={() => handleInsertText("below", blocks.length - 1)}
+            >
+              <RiAddFill /> Add text block
+            </Button>
+            <Button
+              variant="ghost"
+              color="accent"
+              fontWeight="normal"
+              onClick={() => handleImageSelected("below", blocks.length - 1)}
+            >
+              <RiAddFill /> Add image block
+            </Button>
+          </HStack>
+        </Stack>
       </Stack>
     </Stack>
   );

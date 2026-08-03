@@ -34,47 +34,46 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
       data-shadow={isDragging || undefined}
       style={{ height: '100%', justifyContent: 'center' }}
     >
-        <Card.Root
-          height="100%"
-          overflow="hidden"
-          bg="porcelain.50"
-          border="1px solid"
-          borderColor="blue.400"
-          borderRadius="xl"
-          boxShadow="sm"
-          transition="all 0.2s"
-          _hover={{
-            boxShadow: "md",
-            transform: "translateY(-2px)",
-          }}
-          cursor="grabbing"
-        >
-          {coverImg ? (
-            <Image
-              src={coverImg}
-              alt={recipe.title}
-              height="60"
-              width="100%"
-              objectFit="cover"
-            />
-          ) : (
-            <Box
-              height="60"
-              bg="porcelain.150"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              color="chinaBlue.500"
-              fontSize="4xl"
-            >
-              <GiBowlOfRice />
-            </Box>
-          )}
-
-      <Link
-        to="/recipe/$id/$slug"
-        params={{ id: recipe.id, slug: slugify(recipe.title) }}
+      <Card.Root
+        height="100%"
+        overflow="hidden"
+        bg="surfaceMuted"
+        border="1.5px solid"
+        borderColor="foreground"
+        borderRadius="xl"
+        boxShadow="sm"
+        transition="all 0.2s"
+        _hover={{
+          boxShadow: "md",
+          transform: "translateY(-2px)",
+        }}
+        cursor="grab"
       >
+        {coverImg ? (
+          <Image
+            src={coverImg}
+            alt={recipe.title}
+            aspectRatio="16/10"
+            objectFit="cover"
+          />
+        ) : (
+          <Box
+            aspectRatio="16/10"
+            bg="subtle"
+            color="foreground/20"
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            fontSize="4xl"
+          >
+            <GiBowlOfRice />
+          </Box>
+        )}
+
+        <Link
+          to="/recipe/$id/$slug"
+          params={{ id: recipe.id, slug: slugify(recipe.title) }}
+        >
           <Card.Body
             p="4"
             display="flex"
@@ -82,19 +81,26 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
             flex="1"
           >
             <Card.Title
-              fontSize="xl"
-              color="blue.400"
-              fontFamily="body"
+              fontSize="md"
+              fontWeight="600"
+              color="action"
               lineClamp={1}
-              minHeight="3rem"
             >
               {recipe.title}
+
             </Card.Title>
 
+            <Card.Description
+              fontSize="sm"
+              color="gray.500"
+            >
+              {recipe.ingredients.length} ingredients
+            </Card.Description>
 
             <Wrap
               gap="2"
               overflow="hidden"
+              mt="2"
             >
               {recipe.ingredients.map((ingredient, index) => {
                 const color = tagColors[index % tagColors.length];
@@ -116,8 +122,8 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
               })}
             </Wrap>
           </Card.Body>
-      </Link>
-        </Card.Root>
+        </Link>
+      </Card.Root>
     </Box>
   )
 }

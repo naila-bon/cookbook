@@ -184,7 +184,18 @@ async function saveRecipe(recipe: Recipe): Promise<void> {
   const db = await getDB();
   await db.put("recipes", { ...recipe, updatedAt: Date.now() });
 }
+export async function updateRecipeTitle(
+  recipeId: string,
+  title: string
 
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+
+  await saveRecipe({
+    ...recipe,
+    title,
+  });
+}
 // ---- Ingredients ----
 
 export async function updateIngredient(
@@ -265,5 +276,35 @@ export function fileToBase64(file: File): Promise<string> {
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = reject;
     reader.readAsDataURL(file);
+  });
+}
+
+export async function updateRecipeCover(
+  recipeId: string,
+  coverImageUrl: string
+): Promise<void> {
+  const db = await getDB();
+
+  const recipe = await db.get("recipes", recipeId);
+
+  if (!recipe) {
+    throw new Error(`Recipe ${recipeId} not found`);
+  }
+
+  await db.put("recipes", {
+    ...recipe,
+    coverImageUrl,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function removeRecipeCover(
+  recipeId: string
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+
+  await saveRecipe({
+    ...recipe,
+    coverImageUrl: undefined,
   });
 }

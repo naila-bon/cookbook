@@ -6,8 +6,7 @@ import { move } from '@dnd-kit/helpers';
 import { moveRecipe } from "@/lib/db";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Box, Button, Flex, Heading, HStack, Input, InputGroup, Stack, Text } from "@chakra-ui/react";
-import { FaPlus } from "react-icons/fa";
-import { FaSearch } from "react-icons/fa";
+import { RiSearch2Line, RiAddFill } from "react-icons/ri";
 
 const styles = {
   display: "grid",
@@ -62,7 +61,7 @@ export const Home = () => {
     <Stack w={{
       base: "100%",
       md: "90%",
-      lg: "80%",
+      lg: "85%",
     }} mx="auto" gap={8} px={4} py={6}>
       <Box>
         <Flex
@@ -71,64 +70,76 @@ export const Home = () => {
         >
           <Box>
             <Heading
-              size="xl"
-              color="blue.500"
-              letterSpacing="-0.02em"
+              size="2xl"
+              fontWeight="700"
+              letterSpacing="-0.04em"
             >
               Cookbook
             </Heading>
 
             <Text
               mt={2}
-              color="blue.500"
+              fontSize="lg"
+              color="action/80"
             >
               Your personal recipe library
             </Text>
           </Box>
-
-          <Link to="/add">
-            <Button
-              bg="blue.500"
-              color="porcelain.50"
-              _hover={{
-                bg: "blue.600",
-              }}
-            >
-              <FaPlus />
-              New recipe
-            </Button>
-          </Link>
         </Flex>
       </Box>
 
-      <Box bgColor={"blue.500"} w={"full"} h={1} />
+      <Box bgColor={"accent"} w={"full"} h={"1px"} />
 
-      <HStack minW={"full"} m={2} justify="center" align="center">
-        <InputGroup flex="1" maxW={"sm"} endElement={
-          <Box
+      <HStack
+        w="full"
+        justify="center"
+        align="center"
+        gap={3}
+      >
+        <InputGroup
+          flex="1"
+          maxW="sm"
+          endElement={
+            <Box
+              border="1px solid"
+              p={2}
+              bg="accent/10"
+              color="accent"
+              borderRadius="full"
+            >
+              <RiSearch2Line size={14} />
+            </Box>
+          }
+        >
+          <Input
+            placeholder="Search recipes..."
             border="1px solid"
-            p={2}
-            bg="blue.500/10"
-            color="blue.500"
+            borderColor="accent"
+            bg="background"
             borderRadius="full"
-          >
-            <FaSearch size={14} />
-          </Box>
-        }>
-          <Input placeholder="Search contacts"  border="1px solid"
-          
-            borderColor="blue.500"
-            m={2}
-            bg="porcelain.50"
-            borderRadius="full"/>
+          />
         </InputGroup>
+        <Link to="/add">
+          <Button
+            bg="accent"
+            rounded="full"
+            gap={2}
+            _hover={{
+              bg: "action"
+            }}
+          >
+            <RiAddFill />
+            New recipe
+          </Button>
+        </Link>
       </HStack>
       <DragDropProvider
         onDragEnd={handleDragEnd}
       >
         <div style={styles}>
-          {items.map((recepi, index) => (
-            <SortableRecipeCard key={recepi.id} recipe={recepi} index={index} />
+
+          {items.map((recipe, index) => (
+            <SortableRecipeCard key={recipe.id} recipe={recipe} index={index} />
           ))}
         </div>
       </DragDropProvider></Stack>

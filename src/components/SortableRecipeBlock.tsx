@@ -4,12 +4,8 @@ import {
 } from "@chakra-ui/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { RecipeBlock } from "../types/recipe";
-
-import {
-  FaGripVertical, FaTrash,
-  FaArrowUp, FaArrowDown, FaEllipsisV,
-} from "react-icons/fa";
-
+import { HiMiniBarsArrowDown, HiMiniBarsArrowUp } from "react-icons/hi2";
+import { RiAddFill , RiDeleteBin6Line, RiDraggable, RiImageDownloadLine, RiImageUploadLine } from "react-icons/ri";
 
 export const SortableRecipeBlock = ({
   block,
@@ -31,7 +27,7 @@ export const SortableRecipeBlock = ({
   onImageSelected: (position: "above" | "below") => void;
 }) => {
   const [element, setElement] = useState<Element | null>(null);
-  const handleRef = useRef<HTMLDivElement | null>(null);
+  const handleRef = useRef<HTMLButtonElement | null>(null);
   const editableRef = useRef<HTMLDivElement | null>(null);
   const { isDragging } = useSortable({ id, index, element, handle: handleRef });
 
@@ -75,21 +71,16 @@ export const SortableRecipeBlock = ({
 
   return (
     <Box
+      ref={setElement as any}
       position="relative"
       role="group"
       py={3}
-      _hover={{ "& .insert-zone": { opacity: 1 } }}
+      data-dragging={isDragging || undefined}
+      opacity={isDragging ? 0.5 : 1}
+      transition="opacity 0.15s"
+      _hover={{ "& .block-controls": { opacity: 1 } }}
     >
-
-      <HStack
-        ref={setElement as any}
-        align="flex-start"
-        data-dragging={isDragging || undefined}
-        _hover={{ "& .block-controls": { opacity: 1 } }}
-        opacity={isDragging ? 0.5 : 1}
-        transition="opacity 0.15s"
-        position="relative"
-      >
+      <HStack align="flex-start" position="relative">
         <HStack
           className="block-controls"
           position="absolute"
@@ -106,31 +97,31 @@ export const SortableRecipeBlock = ({
                 variant="ghost"
                 size="2xs"
                 flexShrink={0}
-                css={{ _icon: { width: "3", height: "3", color: "blue.400" } }}
-                bg="transparent"
-                _hover={{ bg: "gray.100" }}
+                css={{ _icon: { width: "4", height: "4", color: "muted" } }}
+
               >
-                <FaEllipsisV />
+                <RiAddFill  />
               </IconButton>
             </Menu.Trigger>
             <Portal>
               <Menu.Positioner>
                 <Menu.Content>
                   <Menu.Item value="add-text-above" onClick={() => onInsertAbove("text")}>
-                    <FaArrowUp style={{ marginRight: 8 }} />
-                    Ajouter texte au-dessus
+                    <HiMiniBarsArrowUp style={{ marginRight: 8 }} />
+                    Add text above
+                  </Menu.Item>
+
+                  <Menu.Item value="add-text-below" onClick={() => onInsertBelow("text")}>
+                    <HiMiniBarsArrowDown style={{ marginRight: 8 }} />
+                    Add text below
                   </Menu.Item>
                   <Menu.Item value="add-image-above" onClick={() => onImageSelected("above")}>
-                    <FaArrowUp style={{ marginRight: 8 }} />
-                    Ajouter image au-dessus
-                  </Menu.Item>
-                  <Menu.Item value="add-text-below" onClick={() => onInsertBelow("text")}>
-                    <FaArrowDown style={{ marginRight: 8 }} />
-                    Ajouter texte en dessous
+                    <RiImageUploadLine style={{ marginRight: 8 }} />
+                    Add image above
                   </Menu.Item>
                   <Menu.Item value="add-image-below" onClick={() => onImageSelected("below")}>
-                    <FaArrowDown style={{ marginRight: 8 }} />
-                    Ajouter image en dessous
+                    <RiImageDownloadLine style={{ marginRight: 8 }} />
+                    Add image below
                   </Menu.Item>
                   <Menu.Separator />
                   <Menu.Item
@@ -139,34 +130,30 @@ export const SortableRecipeBlock = ({
                     color="red.500"
                     _hover={{ bg: "red.50" }}
                   >
-                    <FaTrash style={{ marginRight: 8 }} />
-                    Supprimer
+                    <RiDeleteBin6Line style={{ marginRight: 8 }} />
+                    Delete block
                   </Menu.Item>
                 </Menu.Content>
               </Menu.Positioner>
             </Portal>
           </Menu.Root>
 
-          <Box
+          <IconButton
             ref={handleRef}
             as="div"
-            role="button"
             aria-label="Reorder block"
             cursor="grab"
             display="flex"
             alignItems="center"
+            size="2xs"
             justifyContent="center"
-            w="6"
-            h="6"
-            borderRadius="sm"
+            variant="ghost"
             css={{
-              touchAction: "none",
-              "& svg": { width: "12px", height: "12px", color: "var(--chakra-colors-blue-400)" },
+              _icon: { width: "4", height: "4", color: "muted" }
             }}
-            _hover={{ bg: "gray.100" }}
           >
-            <FaGripVertical />
-          </Box>
+            <RiDraggable />
+          </IconButton>
         </HStack>
 
         <Box flex="1">
