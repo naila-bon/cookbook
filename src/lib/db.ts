@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Ingredient, Recipe, RecipeInput } from '../types/recipe';
+import type { Ingredient, Recipe, RecipeBlock, RecipeInput } from '../types/recipe';
 
 interface CookBookDB extends DBSchema {
   recipes: {
@@ -219,4 +219,11 @@ export async function removeIngredient(
     ...recipe,
     ingredients: recipe.ingredients.filter((_, i) => i !== index),
   });
+}
+export async function updateBlocksOrder(
+  recipeId: string,
+  blocks: RecipeBlock[]
+): Promise<void> {
+  const recipe = await getRecipeOrThrow(recipeId);
+  await saveRecipe({ ...recipe, blocks });
 }

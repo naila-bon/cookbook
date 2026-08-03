@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
-  Box, Heading, HStack, Text,
+  Box, Heading, HStack,
   Button, Image, VStack, Stack,
   Breadcrumb,
   IconButton,
@@ -9,12 +9,16 @@ import {
 import {
   updateIngredient,
   removeIngredient,
+  updateBlocksOrder,
 } from "../lib/db";
-import type { Ingredient, Recipe } from "../types/recipe";
+import type { Ingredient, Recipe, RecipeBlock } from "../types/recipe";
 
 import { recipeRoute } from "@/router";
 import { Link } from "@tanstack/react-router";
 import { FaTrash } from "react-icons/fa";
+import { move } from "@dnd-kit/helpers";
+import { DragDropProvider } from "@dnd-kit/react";
+import { SortableRecipeBlock } from "@/components/SortableRecipeBlock";
 
 
 function useDebouncedSave(delay = 400) {
@@ -35,6 +39,7 @@ export const RecipeDetail = () => {
   const loadedRecipe = recipeRoute.useLoaderData() as Recipe | undefined;
 
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [blocks, setBlocks] = useState<RecipeBlock[]>([]);
   const originalNames = useRef<Record<number, string>>({});
   const pendingNew = useRef<PendingState>({});
 
@@ -43,6 +48,7 @@ export const RecipeDetail = () => {
   useEffect(() => {
     if (loadedRecipe) {
       setIngredients(loadedRecipe.ingredients);
+      setBlocks(loadedRecipe.blocks);
       originalNames.current = Object.fromEntries(
         loadedRecipe.ingredients.map((ing, i) => [i, ing.name])
       );
@@ -80,7 +86,6 @@ export const RecipeDetail = () => {
           [field]: ingredient[field],
         });
 
-        // ⚠️ NE PLUS mettre à jour originalNames ici
 
         return current;
       });
@@ -100,7 +105,6 @@ export const RecipeDetail = () => {
         );
       }
 
-      // édition terminée avec un nom valide : c'est LE nouveau "original"
       originalNames.current[index] = current.name;
       return prev;
     });
@@ -137,6 +141,17 @@ export const RecipeDetail = () => {
     });
   };
 
+  async function handleBlocksDragEnd(event: any) {
+    const updated = move(blocks, event);
+
+    setBlocks(updated);
+
+    try {
+      await updateBlocksOrder(recipe.id, updated);
+    } catch (err) {
+      console.error("Error while saving the order of the blocks", err);
+    }
+  }
   return (
     <Stack
       w={{ base: "100%", md: "90%", lg: "80%" }}
@@ -255,30 +270,15 @@ export const RecipeDetail = () => {
         </VStack>
 
         {/* Blocks */}
-        <Stack>
-          {recipe.blocks.map((block, i) => {
-            if (block.type === "text") {
-              return (
-                <Text key={i} whiteSpace="pre-wrap">
-                  {block.value}
-                </Text>
-              );
-            }
-            if (block.type === "image") {
-              return (
-                <Image
-                  key={i}
-                  src={block.url}
-                  borderRadius="md"
-                  maxH="400px"
-                  objectFit="cover"
-                  w="100%"
-                />
-              );
-            }
-            return null;
-          })}
-        </Stack>
+        <DragDropProvider
+          onDragEnd={handleBlocksDragEnd}
+        >
+          <Stack gap={3}>
+            {blocks.map((block, index) => (
+              <SortableRecipeBlock key={block.id} id={block.id} block={block} index={index} />
+            ))}
+          </Stack>
+        </DragDropProvider>
       </Stack>
     </Stack>
   );

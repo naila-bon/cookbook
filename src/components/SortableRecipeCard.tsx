@@ -1,5 +1,5 @@
 import type { Recipe } from "@/types/recipe";
-import { Badge, Box, Button, Card, Flex, Image, Tag, Wrap } from "@chakra-ui/react"
+import { Badge, Box, Card, Image, Wrap } from "@chakra-ui/react"
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -28,14 +28,12 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
   const { isDragging } = useSortable({ id, index, element });
 
   return (
-    <Link  to="/recipe/$id/$slug"
-  params={{ id: recipe.id, slug: slugify(recipe.title) }}>
-      <div
-        ref={setElement}
-        className="item"
-        data-shadow={isDragging || undefined}
-        style={{ height: '100%', justifyContent: 'center' }}
-      >
+    <Box
+      ref={setElement}
+      className="item"
+      data-shadow={isDragging || undefined}
+      style={{ height: '100%', justifyContent: 'center' }}
+    >
         <Card.Root
           height="100%"
           overflow="hidden"
@@ -49,6 +47,7 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
             boxShadow: "md",
             transform: "translateY(-2px)",
           }}
+          cursor="grabbing"
         >
           {coverImg ? (
             <Image
@@ -72,6 +71,10 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
             </Box>
           )}
 
+      <Link
+        to="/recipe/$id/$slug"
+        params={{ id: recipe.id, slug: slugify(recipe.title) }}
+      >
           <Card.Body
             p="4"
             display="flex"
@@ -113,9 +116,9 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
               })}
             </Wrap>
           </Card.Body>
-        </Card.Root>
-      </div>
       </Link>
+        </Card.Root>
+    </Box>
   )
 }
 

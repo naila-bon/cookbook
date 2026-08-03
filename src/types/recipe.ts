@@ -15,11 +15,13 @@ export interface Ingredient {
 }
 
 export interface TextBlock {
+  id: string;
   type: "text";
   value: string;
 }
 
 export interface ImageBlock {
+  id: string;
   type: "image";
   url: string;
 }
