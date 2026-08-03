@@ -18,7 +18,7 @@ const config = defineConfig({
 
       colors: {
         porcelain: {
-          50: { value: "#FAF8F3" },
+          50: { value: "#fafafa" },
           150: { value: "#F5F5F2" },
           200: { value: "#E8E8E3" },
         },
@@ -32,47 +32,6 @@ const config = defineConfig({
           900: { value: "#0B1828" },
         },
 
-        pastel: {
-          blue: {
-            100: { value: "#DCEAF7" },
-            700: { value: "#355C7D" },
-          },
-
-          sage: {
-            100: { value: "#DDE8D5" },
-            700: { value: "#48634A" },
-          },
-
-          mint: {
-            100: { value: "#D9EFE8" },
-            700: { value: "#2F6B5A" },
-          },
-
-          peach: {
-            100: { value: "#F7DDD0" },
-            700: { value: "#A85D3A" },
-          },
-
-          sand: {
-            100: { value: "#EEE4D1" },
-            700: { value: "#756044" },
-          },
-
-          lavender: {
-            100: { value: "#E8E0F2" },
-            700: { value: "#65527A" },
-          },
-
-          rose: {
-            100: { value: "#F2DEE5" },
-            700: { value: "#8A4F62" },
-          },
-
-          lemon: {
-            100: { value: "#F5EBCB" },
-            700: { value: "#85712B" },
-          },
-        },
       },
     },
 
@@ -124,8 +83,8 @@ const config = defineConfig({
 
   globalCss: {
     body: {
-      bg: "porcelain.50",
-      color: "blue.900",
+      bg: "background",
+      color: "foreground",
     },
   },
 });

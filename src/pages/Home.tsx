@@ -10,7 +10,7 @@ import { RiSearch2Line, RiAddFill } from "react-icons/ri";
 
 const styles = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fill, minmax(13rem, 1fr))",
   gap: 20,
   width: "100%",
 } as const;
@@ -20,6 +20,18 @@ export const Home = () => {
     .useLoaderData()
 
   const [items, setItems] = useState(recipes);
+  const [search, setSearch] = useState("");
+
+  const filteredRecipes = items.filter((recipe) => {
+    const query = search.toLowerCase();
+
+    return (
+      recipe.title.toLowerCase().includes(query) ||
+      recipe.ingredients.some((ingredient) =>
+        ingredient.name.toLowerCase().includes(query)
+      )
+    );
+  });
 
   useEffect(() => {
     setItems(recipes);
@@ -88,7 +100,7 @@ export const Home = () => {
         </Flex>
       </Box>
 
-      <Box bgColor={"accent"} w={"full"} h={"1px"} />
+      <Box bgColor={"accent"} w={"full"} h={"1"} />
 
       <HStack
         w="full"
@@ -113,6 +125,8 @@ export const Home = () => {
         >
           <Input
             placeholder="Search recipes..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             border="1px solid"
             borderColor="accent"
             bg="background"
@@ -138,7 +152,7 @@ export const Home = () => {
       >
         <div style={styles}>
 
-          {items.map((recipe, index) => (
+          {filteredRecipes.map((recipe, index) => (
             <SortableRecipeCard key={recipe.id} recipe={recipe} index={index} />
           ))}
         </div>

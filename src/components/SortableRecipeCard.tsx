@@ -1,5 +1,6 @@
+import { slugify } from "@/lib/slugify";
 import type { Recipe } from "@/types/recipe";
-import { Badge, Box, Card, Image, Wrap } from "@chakra-ui/react"
+import { Box, Card, Image } from "@chakra-ui/react"
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -9,17 +10,6 @@ type SortableRecipeCardProps = {
   recipe: Recipe;
   index: number;
 };
-
-const tagColors = [
-  "blue",
-  "sage",
-  "mint",
-  "peach",
-  "sand",
-  "lavender",
-  "rose",
-  "lemon",
-] as const;
 
 export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) => {
   const coverImg = recipe.coverImageUrl ?? null
@@ -37,15 +27,16 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
       <Card.Root
         height="100%"
         overflow="hidden"
-        bg="surfaceMuted"
-        border="1.5px solid"
-        borderColor="foreground"
+        bg="surface"
+        border="1px solid"
+        borderColor="accent/30"
         borderRadius="xl"
         boxShadow="sm"
-        transition="all 0.2s"
+        transition="all 0.2s ease"
         _hover={{
+          borderColor: "accent",
           boxShadow: "md",
-          transform: "translateY(-2px)",
+          transform: "translateY(-3px)",
         }}
         cursor="grab"
       >
@@ -59,8 +50,8 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
         ) : (
           <Box
             aspectRatio="16/10"
-            bg="subtle"
-            color="foreground/20"
+            bg="accent/10"
+            color="accent/20"
             display="flex"
             alignItems="center"
             justifyContent="center"
@@ -82,9 +73,9 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
           >
             <Card.Title
               fontSize="md"
-              fontWeight="600"
-              color="action"
-              lineClamp={1}
+              fontWeight="700"
+              color="foreground"
+              lineClamp={2}
             >
               {recipe.title}
 
@@ -92,35 +83,11 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
 
             <Card.Description
               fontSize="sm"
-              color="gray.500"
+              color="foreground/60"
             >
               {recipe.ingredients.length} ingredients
             </Card.Description>
 
-            <Wrap
-              gap="2"
-              overflow="hidden"
-              mt="2"
-            >
-              {recipe.ingredients.map((ingredient, index) => {
-                const color = tagColors[index % tagColors.length];
-
-                return (
-                  <Badge
-                    key={ingredient.name}
-                    bg={`pastel.${color}.100`}
-                    color={`pastel.${color}.700`}
-                    letterSpacing="0.01em"
-                    px="3"
-                    py="1"
-                    borderRadius="lg"
-                  >
-                    {ingredient.quantity && `${ingredient.quantity} `}
-                    {ingredient.name}
-                  </Badge>
-                );
-              })}
-            </Wrap>
           </Card.Body>
         </Link>
       </Card.Root>
@@ -128,10 +95,3 @@ export const SortableRecipeCard = ({ recipe, index }: SortableRecipeCardProps) =
   )
 }
 
-function slugify(title: string) {
-  return title
-    .toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}

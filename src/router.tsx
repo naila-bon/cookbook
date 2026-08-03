@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { Home } from "./pages/Home";
 import { RecipeDetail } from "./pages/RecipeDetail";
-import { RecipeForm } from "./pages/RecipeForm";
+import { AddRecipe } from "./pages/AddRecipe";
 import { getAllRecipes, getRecipe } from "./lib/db";
 
 
@@ -36,20 +36,13 @@ export const recipeRoute = createRoute({
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/add",
-  component: RecipeForm,
-});
-
-const editRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/edit/$id",
-  component: RecipeForm,
+  component: AddRecipe,
 });
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
   recipeRoute,
   addRoute,
-  editRoute,
 ]);
 
 export const router = createRouter({ routeTree });

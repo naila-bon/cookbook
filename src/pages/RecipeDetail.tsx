@@ -14,7 +14,8 @@ import {
   updateRecipeTitle,
   updateRecipeCover,
   getRecipe,
-  removeRecipeCover
+  removeRecipeCover,
+  deleteRecipe
 } from "../lib/db";
 import type { Ingredient, Recipe, RecipeBlock } from "../types/recipe";
 
@@ -278,6 +279,18 @@ export const RecipeDetail = () => {
     await removeRecipeCover(recipe.id);
     await router.invalidate();
   };
+
+  const handleDeleteRecipe = async () => {
+  const confirmed = window.confirm(
+    "Delete this recipe? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  await deleteRecipe(recipe.id);
+
+  router.navigate({ to: "/" });
+};
   return (
     <Stack w={"100%"} mx="auto" gap={6} pb={8} >
       {recipe.coverImageUrl ? (
@@ -298,7 +311,7 @@ export const RecipeDetail = () => {
             size="sm"
             variant="subtle"
             opacity={0}
-            css={{ _icon: {color: "muted" } }}
+            css={{ _icon: { color: "muted" } }}
             onClick={handleRemoveCover}
           >
             <RiDeleteBin6Line />
@@ -307,9 +320,8 @@ export const RecipeDetail = () => {
             src={recipe.coverImageUrl}
             alt={recipe.title}
             w="100%"
-            h={{ base: "48", md: "64", lg: "80" }}
+            h={{ base: "48", md: "64", lg: "70" }}
             objectFit="cover"
-            borderRadius="2xl"
           />
         </Box>
       ) : (
@@ -317,7 +329,7 @@ export const RecipeDetail = () => {
           onClick={handleCoverSelected}
           w="100%"
           height="24"
-          bg="subtle"
+          bg="accent/10"
           display="flex"
           alignItems="center"
           justifyContent="center"
@@ -332,7 +344,7 @@ export const RecipeDetail = () => {
             size="2xl"
             bg="transparent"
             _hover={{ bg: "transparent" }}
-            css={{ _icon: { color: "foreground/20" } }}
+            css={{ _icon: { color: "accent/20" } }}
           >
             <RiImageAddLine />
           </IconButton>
@@ -377,11 +389,12 @@ export const RecipeDetail = () => {
             fontWeight="700"
             color="accent"
             bgColor="transparent"
-            _focus={{ outline: "none" }}
+            variant="subtle"
+            _focus={{ outline: "none", boxShadow: "none", border: "none" }}
             px={0}
           />
 
-          <Box bgColor={"accent"} w={"full"} h={"1px"} />
+          <Box bgColor={"accent"} w={"full"} h={"1"} />
 
           {/* Ingredients */}
           <Heading size="md">Ingredients</Heading>
@@ -401,6 +414,8 @@ export const RecipeDetail = () => {
                   w="24"
                   flexShrink={0}
                   variant="flushed"
+                  css={{ outline: "none", boxShadow: "none", border: "none" }}
+                  _focus={{ outline: "none", boxShadow: "none", border: "none" }}
                   fontWeight="semibold"
                 />
 
@@ -410,6 +425,8 @@ export const RecipeDetail = () => {
                   onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
                   onBlur={() => handleNameBlur(index)}
                   variant="flushed"
+                  css={{ outline: "none", boxShadow: "none", border: "none" }}
+                  _focus={{ outline: "none", boxShadow: "none", border: "none" }}
                   minW="64"
                   flex="1"
                 />
@@ -442,7 +459,11 @@ export const RecipeDetail = () => {
               <RiAddFill /> Add ingredient
             </Button>
           </VStack>
-
+          <Box
+            h="1px"
+            w="full"
+            bg="subtle"
+          />
           {/* Blocks */}
           <DragDropProvider onDragEnd={handleBlocksDragEnd}>
             <Stack gap={3}>
@@ -490,6 +511,16 @@ export const RecipeDetail = () => {
             </Button>
           </HStack>
         </Stack>
+
+        <Button
+          variant="ghost"
+          colorPalette="red"
+          alignSelf="flex-end"
+          onClick={handleDeleteRecipe}
+        >
+          <RiDeleteBin6Line />
+          Delete recipe
+        </Button>
       </Stack>
     </Stack>
   );
