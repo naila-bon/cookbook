@@ -305,7 +305,7 @@ export const RecipeDetail = () => {
             className="remove-cover"
             aria-label="Remove cover"
             position="absolute"
-            top="4"
+            bottom="4"
             right="4"
             transition="opacity 0.15s"
             size="sm"

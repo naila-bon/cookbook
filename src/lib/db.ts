@@ -308,3 +308,66 @@ export async function removeRecipeCover(
     coverImageUrl: undefined,
   });
 }
+
+export async function exportDatabase(): Promise<string> {
+  const db = await getDB();
+
+  const recipes = await db.getAll("recipes");
+
+  return JSON.stringify({
+    version: 1,
+    exportedAt: Date.now(),
+    recipes,
+  });
+}
+
+export function downloadBackup(json: string) {
+  const blob = new Blob(
+    [json],
+    { type: "application/json" }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+
+  const date = new Date()
+    .toISOString()
+    .slice(0,10);
+
+  a.download = `cookbook-backup-${date}.json`;
+
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+export async function importDatabase(
+  file: File
+) {
+  const text = await file.text();
+
+  const data = JSON.parse(text);
+
+  if (!data.recipes) {
+    throw new Error("Invalid backup");
+  }
+
+
+  const db = await getDB();
+
+  const tx = db.transaction(
+    "recipes",
+    "readwrite"
+  );
+
+  await tx.store.clear();
+
+
+  for (const recipe of data.recipes) {
+    await tx.store.put(recipe);
+  }
+
+  await tx.done;
+}
