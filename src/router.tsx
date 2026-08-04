@@ -27,7 +27,7 @@ export const homeRoute = createRoute({
 export const recipeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recipe/$id/$slug",
-    loader: async ({ params }) => {
+  loader: async ({ params }) => {
     return getRecipe(params.id);
   },
   component: RecipeDetail,
@@ -45,7 +45,10 @@ const routeTree = rootRoute.addChildren([
   addRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  basepath: "/cookbook",
+});
 
 declare module "@tanstack/react-router" {
   interface Register {
