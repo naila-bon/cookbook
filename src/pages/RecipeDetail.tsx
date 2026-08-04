@@ -13,7 +13,6 @@ import {
   fileToBase64,
   updateRecipeTitle,
   updateRecipeCover,
-  getRecipe,
   removeRecipeCover,
   deleteRecipe
 } from "../lib/db";

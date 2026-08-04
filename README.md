@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# Cookbook - Personal PWA Recipe App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Overview**
+- **Purpose**: A small, personal Progressive Web App (PWA) for creating, viewing, and organizing recipes locally.
+- **Audience**: Personal use - fast offline access to recipes on desktop and mobile.
 
-Currently, two official plugins are available:
+**Features**
+- **Add & Edit**: Create and edit recipes with steps and ingredients.
+- **Offline First**: App works offline with local storage and sync-friendly exports.
+- **Search & Slugging**: Quick lookup via titles and slug-generated URLs.
+- **Backup/Export**: Manual backup and restore of recipe data.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Tech Stack**
+- **Framework**: React + TypeScript
+- **Build**: Vite
+- **Storage**: IndexedDB (via a lightweight local DB wrapper)
+- **PWA**: Service worker + manifest (via Vite plugin)
 
-## React Compiler
+**Architecture**
+- **UI Layer**: React components and pages under `src/` (component-driven, small stateful pieces).
+- **Routing**: Client-side router for navigation and deep-linking to recipes.
+- **Persistence**: Local DB (IndexedDB) for recipes and metadata; exportable JSON for backups.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Offline & Data Storage**
+- **Primary**: IndexedDB stores recipes and attachments for offline usage. See [src/lib/db.ts](src/lib/db.ts) for DB utilities.
+- **PWA**: App shell cached by the service worker so core UI loads offline.
 
-## Expanding the ESLint configuration
+**Backup System**
+- **Manual Export/Import**: Export recipes to a JSON file and import to restore.
+- **UI Tooling**: Backup features exposed via the backup manager component at [src/components/BackupManager.tsx](src/components/BackupManager.tsx).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+**Project Structure**
+- **src/**: Application source
+- **src/pages/**: Views (Home, AddRecipe, RecipeDetail)
+- **src/components/**: Reusable UI components (see `BackupManager.tsx`, `SortableRecipeCard.tsx`)
+- **src/lib/**: Small utilities and IndexedDB wrapper (`db.ts`, `slugify.ts`)
+- **public/**: Static assets and icons for the PWA manifest
