@@ -3,7 +3,7 @@ import { defineConfig } from "vite"
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  plugins:  [
+  plugins: [
     react(),
 
     VitePWA({
@@ -13,7 +13,8 @@ export default defineConfig({
         name: "Cookbook",
         short_name: "Cookbook",
         description: "Personal recipe library",
-
+        start_url: "/cookbook/",
+        scope: "/cookbook/",
         display: "standalone",
 
         theme_color: "#1521A4",
@@ -40,6 +41,7 @@ export default defineConfig({
       },
     }),
   ],
+  base: "/cookbook/",
   resolve: {
     tsconfigPaths: true,
   },
