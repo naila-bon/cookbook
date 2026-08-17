@@ -11,6 +11,9 @@ import StarterKit from "@tiptap/starter-kit";
 import { Color } from "@tiptap/extension-color";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { EditorToolbar } from "./EditorToolbar";
+import TextAlign from "@tiptap/extension-text-align";
+import { RecipeImageBlock } from "./RecipeImageBlock";
+import type { ImageBlock as ImageBlockType } from "@/types/recipe";
 
 export const SortableRecipeBlock = ({
   block,
@@ -21,6 +24,7 @@ export const SortableRecipeBlock = ({
   onInsertBelow,
   onDelete,
   onImageSelected,
+  onChangeImage
 }: {
   block: RecipeBlock;
   id: string;
@@ -30,6 +34,7 @@ export const SortableRecipeBlock = ({
   onInsertBelow: (type: "text" | "image") => void;
   onDelete: () => void;
   onImageSelected: (position: "above" | "below") => void;
+  onChangeImage: (blockId: string, patch: Partial<ImageBlockType>) => void;
 }) => {
   const [element, setElement] = useState<Element | null>(null);
   const handleRef = useRef<HTMLButtonElement | null>(null);
@@ -52,11 +57,13 @@ export const SortableRecipeBlock = ({
 
   const editor = useEditor({
     extensions: [
-      StarterKit,          // bold, italic, headings, lists... tout inclus
-      TextStyle,           // nécessaire pour les couleurs
-      Color,               // extension couleur
+      StarterKit,
+      TextStyle,
+      Color,
+      TextAlign.configure({
+        types: ["heading", "paragraph"],
+      }),
     ],
-    // block.value contient maintenant du HTML
     content: block.type === "text" ? block.value : "",
     onUpdate({ editor }) {
       // On sauvegarde le HTML
@@ -70,7 +77,7 @@ export const SortableRecipeBlock = ({
     },
     editorProps: {
       attributes: {
-        },
+      },
     },
   });
 
@@ -171,12 +178,11 @@ export const SortableRecipeBlock = ({
 
           )}
           {block.type === "image" && (
-            <Image
-              src={block.url}
-              borderRadius="md"
-              maxH="400px"
-              objectFit="cover"
-              w="100%"
+            <RecipeImageBlock
+              block={block}
+              onChange={(patch) => {
+                onChangeImage(block.id, patch);
+              }}
             />
           )}
         </Box>

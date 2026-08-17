@@ -6,6 +6,7 @@ import {
     RiListUnordered, RiListOrdered,
 } from "react-icons/ri";
 import { useState } from "react";
+import { RiAlignLeft, RiAlignCenter, RiAlignRight, RiAlignJustify } from "react-icons/ri";
 
 const COLORS = [
     { label: "Default", value: "" },
@@ -88,6 +89,47 @@ export const EditorToolbar = ({ editor }: { editor: Editor }) => {
                 <RiListOrdered />
             </IconButton>
 
+            <Box w="1px" h="4" bg="accent/20" mx={1} /> {/* séparateur */}
+
+            <IconButton
+                aria-label="Aligner à gauche"
+                size="2xs"
+                variant={editor.isActive({ textAlign: "left" }) ? "subtle" : "ghost"}
+                onClick={() => editor.chain().focus().setTextAlign("left").run()}
+                css={{ _icon: { width: "3.5", height: "3.5" } }}
+            >
+                <RiAlignLeft />
+            </IconButton>
+
+            <IconButton
+                aria-label="Centrer"
+                size="2xs"
+                variant={editor.isActive({ textAlign: "center" }) ? "subtle" : "ghost"}
+                onClick={() => editor.chain().focus().setTextAlign("center").run()}
+                css={{ _icon: { width: "3.5", height: "3.5" } }}
+            >
+                <RiAlignCenter />
+            </IconButton>
+
+            <IconButton
+                aria-label="Aligner à droite"
+                size="2xs"
+                variant={editor.isActive({ textAlign: "right" }) ? "subtle" : "ghost"}
+                onClick={() => editor.chain().focus().setTextAlign("right").run()}
+                css={{ _icon: { width: "3.5", height: "3.5" } }}
+            >
+                <RiAlignRight />
+            </IconButton>
+
+            <IconButton
+                aria-label="Justifier"
+                size="2xs"
+                variant={editor.isActive({ textAlign: "justify" }) ? "subtle" : "ghost"}
+                onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+                css={{ _icon: { width: "3.5", height: "3.5" } }}
+            >
+                <RiAlignJustify />
+            </IconButton>
 
             <Box position="relative">
                 <IconButton

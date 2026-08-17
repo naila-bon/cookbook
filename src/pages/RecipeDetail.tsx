@@ -17,7 +17,7 @@ import {
   deleteRecipe
 } from "../lib/db";
 import type { Ingredient, Recipe, RecipeBlock } from "../types/recipe";
-
+import type { ImageBlock as ImageBlockType } from "@/types/recipe";
 import { recipeRoute } from "@/router";
 import { Link, useRouter } from "@tanstack/react-router";
 import { RiAddFill, RiDeleteBin6Line, RiImageAddLine } from "react-icons/ri";
@@ -186,6 +186,18 @@ export const RecipeDetail = () => {
     });
   };
 
+  const handleImageBlockChange = (id: string, patch: Partial<ImageBlockType>) => {
+    setBlocks((prev) => {
+      const next = prev.map((b): RecipeBlock => {
+        if (b.id !== id || b.type !== "image") return b;
+        return { ...b, ...patch } as ImageBlockType;
+      });
+      saveBlocks(recipe.id, next);
+      return next;
+    });
+  };
+
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pendingImagePosition = useRef<{ position: "above" | "below"; index: number } | null>(null);
@@ -280,16 +292,16 @@ export const RecipeDetail = () => {
   };
 
   const handleDeleteRecipe = async () => {
-  const confirmed = window.confirm(
-    "Delete this recipe? This action cannot be undone."
-  );
+    const confirmed = window.confirm(
+      "Delete this recipe? This action cannot be undone."
+    );
 
-  if (!confirmed) return;
+    if (!confirmed) return;
 
-  await deleteRecipe(recipe.id);
+    await deleteRecipe(recipe.id);
 
-  router.navigate({ to: "/" });
-};
+    router.navigate({ to: "/" });
+  };
   return (
     <Stack w={"100%"} mx="auto" gap={6} pb={8} >
       {recipe.coverImageUrl ? (
@@ -485,6 +497,7 @@ export const RecipeDetail = () => {
                   }
                   onImageSelected={(position) => handleImageSelected(position, index)}
                   onDelete={() => handleDeleteBlock(block.id)}
+                  onChangeImage={handleImageBlockChange}
                 />
               ))}
             </Stack>

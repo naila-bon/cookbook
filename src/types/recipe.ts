@@ -24,6 +24,9 @@ export interface ImageBlock {
   id: string;
   type: "image";
   url: string;
+  size?: "small" | "medium" | "full";
+  align?: "left" | "center" | "right";
+  fit?: "contain" | "cover";      
 }
 
 export type RecipeBlock =
