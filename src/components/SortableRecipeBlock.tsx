@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Box, HStack, Image, IconButton, Menu, Portal
+  Box, HStack, IconButton, Menu, Portal
 } from "@chakra-ui/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { RecipeBlock } from "../types/recipe";
