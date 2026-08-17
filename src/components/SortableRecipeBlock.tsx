@@ -5,7 +5,12 @@ import {
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { RecipeBlock } from "../types/recipe";
 import { HiMiniBarsArrowDown, HiMiniBarsArrowUp } from "react-icons/hi2";
-import { RiAddFill , RiDeleteBin6Line, RiDraggable, RiImageDownloadLine, RiImageUploadLine } from "react-icons/ri";
+import { RiAddFill, RiDeleteBin6Line, RiDraggable, RiImageDownloadLine, RiImageUploadLine } from "react-icons/ri";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { Color } from "@tiptap/extension-color";
+import { TextStyle } from "@tiptap/extension-text-style";
+import { EditorToolbar } from "./EditorToolbar";
 
 export const SortableRecipeBlock = ({
   block,
@@ -39,35 +44,35 @@ export const SortableRecipeBlock = ({
     if (!el) return;
 
     if (!isEditingLocally.current && el.textContent !== block.value) {
-      el.textContent = block.value;
+      el.innerText = block.value;
     }
   }, [block.type === "text" ? block.value : null]);
 
-  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
-    isEditingLocally.current = true;
-    const text = e.currentTarget.textContent ?? "";
-    onChangeText(block.id, text);
-  };
+  const [isFocused, setIsFocused] = useState(false);
 
-  const handleBlur = () => {
-    isEditingLocally.current = false;
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const text = e.clipboardData.getData("text/plain");
-    document.execCommand("insertText", false, text);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Backspace") return;
-    const el = editableRef.current;
-    const isEmpty = !el || el.textContent === "";
-    if (isEmpty) {
-      e.preventDefault();
-      onDelete();
-    }
-  };
+  const editor = useEditor({
+    extensions: [
+      StarterKit,          // bold, italic, headings, lists... tout inclus
+      TextStyle,           // nécessaire pour les couleurs
+      Color,               // extension couleur
+    ],
+    // block.value contient maintenant du HTML
+    content: block.type === "text" ? block.value : "",
+    onUpdate({ editor }) {
+      // On sauvegarde le HTML
+      onChangeText(block.id, editor.getHTML());
+    },
+    onFocus() {
+      setIsFocused(true);
+    },
+    onBlur() {
+      setIsFocused(false);
+    },
+    editorProps: {
+      attributes: {
+        },
+    },
+  });
 
   return (
     <Box
@@ -100,7 +105,7 @@ export const SortableRecipeBlock = ({
                 css={{ _icon: { width: "4", height: "4", color: "muted" } }}
 
               >
-                <RiAddFill  />
+                <RiAddFill />
               </IconButton>
             </Menu.Trigger>
             <Portal>
@@ -158,27 +163,12 @@ export const SortableRecipeBlock = ({
 
         <Box flex="1">
           {block.type === "text" && (
-            <Box
-              ref={editableRef}
-              contentEditable
-              suppressContentEditableWarning
-              onInput={handleInput}
-              onBlur={handleBlur}
-              onPaste={handlePaste}
-              onKeyDown={handleKeyDown}
-              outline="none"
-              whiteSpace="pre-wrap"
-              wordBreak="break-word"
-              minH="1.5em"
-              fontSize="md"
-              lineHeight="1.6"
-              css={{
-                "&:empty::before": {
-                  content: '"Instructions"',
-                  color: "gray.400",
-                },
-              }}
-            />
+            <Box>
+              {isFocused && editor && <EditorToolbar editor={editor} />}
+
+              <EditorContent editor={editor} />
+            </Box>
+
           )}
           {block.type === "image" && (
             <Image

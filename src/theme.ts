@@ -86,6 +86,43 @@ const config = defineConfig({
       bg: "background",
       color: "foreground",
     },
+    ".tiptap": {
+      outline: "none",
+      minH: "1.5em",
+      fontSize: "md",
+      lineHeight: "1.6",
+      wordBreak: "break-word",
+    },
+    ".tiptap h1": {
+      fontSize: "1.5rem",
+      fontWeight: "700",
+      margin: "0.5em 0",
+    },
+    ".tiptap h2": {
+      fontSize: "1.25rem",
+      fontWeight: "600",
+      margin: "0.4em 0",
+    },
+    ".tiptap p": {
+      margin: "0.2em 0",
+    },
+    ".tiptap ul": {
+      paddingLeft: "1.4em",
+      listStyleType: "disc",
+    },
+    ".tiptap ol": {
+      paddingLeft: "1.4em",
+      listStyleType: "decimal",
+    },
+    ".tiptap li": {
+      margin: "0.1em 0",
+    },
+    ".tiptap strong": {
+      fontWeight: "700",
+    },
+    ".tiptap em": {
+      fontStyle: "italic",
+    },
   },
 });
 
